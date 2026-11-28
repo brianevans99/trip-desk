@@ -21,6 +21,11 @@ const lisbon = {
   ],
 };
 
+const searchResults = [
+  { __typename: 'Destination', id: 'lisbon', name: 'Lisbon', country: 'Portugal' },
+  { __typename: 'Destination', id: 'lisieux', name: 'Lisieux', country: 'France' },
+];
+
 const unauthenticated = {
   data: null,
   errors: [{ message: 'Not signed in', extensions: { code: 'UNAUTHENTICATED' } }],
@@ -28,12 +33,22 @@ const unauthenticated = {
 
 export async function mockApi(page: Page) {
   await page.route('**/graphql', async (route) => {
-    const { operationName } = route.request().postDataJSON() ?? {};
+    const body = route.request().postDataJSON() ?? {};
+    const { operationName, variables } = body;
     switch (operationName) {
       case 'Destinations':
         return route.fulfill({ json: { data: { destinations: [lisbon] } } });
       case 'Destination':
         return route.fulfill({ json: { data: { destination: lisbon } } });
+      case 'SearchDestinations': {
+        const query = String(variables?.query ?? '').trim().toLowerCase();
+        const matches = searchResults.filter(
+          (d) =>
+            d.name.toLowerCase().startsWith(query) ||
+            d.country.toLowerCase().startsWith(query),
+        );
+        return route.fulfill({ json: { data: { searchDestinations: matches } } });
+      }
       default:
         // Signed-out by default: Itineraries, the user menu, and anything else
         return route.fulfill({ json: unauthenticated });
