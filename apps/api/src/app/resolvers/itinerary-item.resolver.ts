@@ -1,12 +1,18 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { ItineraryItem } from '../models/itinerary.model';
 import { Destination } from '../models/destination.model';
-import { DESTINATIONS } from '../data/destinations'; // adjust to where your sample array lives
+import { findFeaturedById } from '../data/destinations';
+import { GeoapifyService } from '../providers/geoapify.service';
 
 @Resolver(() => ItineraryItem)
 export class ItineraryItemResolver {
+  constructor(private readonly geoapifyService: GeoapifyService) {}
+
   @ResolveField(() => Destination, { nullable: true })
-  destination(@Parent() item: ItineraryItem) {
-    return DESTINATIONS.find((d) => d.id === item.destinationId) ?? null;
+  async destination(@Parent() item: ItineraryItem): Promise<Destination | null> {
+    return (
+      findFeaturedById(item.destinationId) ??
+      this.geoapifyService.getCityByPlaceId(item.destinationId)
+    );
   }
 }
