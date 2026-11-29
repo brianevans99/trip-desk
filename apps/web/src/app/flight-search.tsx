@@ -1,6 +1,11 @@
 import { useState } from 'react';
-import { useLazyQuery } from '@apollo/client/react';
+import { Link } from 'react-router-dom';
+import { useLazyQuery, useQuery } from '@apollo/client/react';
 import { graphql } from '../gql';
+import { AddFlightToItinerary } from './add-flight-to-itinerary';
+import { startGitHubSignIn } from './auth/pkce';
+import { isUnauthenticated } from './errors';
+import { segmentLine, stopsLabel } from './flight-format';
 
 const FLIGHT_OFFERS = graphql(`
   query FlightOffers($origin: String!, $destination: String!, $date: String!) {
@@ -12,6 +17,12 @@ const FLIGHT_OFFERS = graphql(`
   }
 `);
 
+const FLIGHT_ITINERARY_OPTIONS = graphql(`
+  query FlightItineraryOptions {
+    itineraries { id name }
+  }
+`);
+
 type Props = { defaultDestination?: string };
 
 export function FlightSearch({ defaultDestination = '' }: Props) {
@@ -19,6 +30,12 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
   const [destination, setDestination] = useState(defaultDestination);
   const [date, setDate] = useState('');
   const [search, { data, loading, error, called }] = useLazyQuery(FLIGHT_OFFERS);
+  const { data: itineraryData, loading: itinerariesLoading, error: itinerariesError } =
+    useQuery(FLIGHT_ITINERARY_OPTIONS);
+
+  const signedOut = isUnauthenticated(itinerariesError);
+  const itineraries = itineraryData?.itineraries ?? [];
+  const offers = data?.flightOffers ?? [];
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,12 +47,24 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
   return (
     <section className="mt-8" aria-labelledby="flights-heading">
       <h3 id="flights-heading" className="text-lg font-semibold text-ink">Find flights</h3>
+      {defaultDestination === '' && (
+        <p id="flight-destination-hint" className="mt-1 text-sm text-gray-500">
+          We don't have an airport code for this destination yet. Enter the one you want in the "To" box.
+        </p>
+      )}
       <form onSubmit={onSubmit} className="mt-2 grid gap-4 sm:grid-cols-4 sm:items-end">
         <label className="text-sm">From (airport code)
           <input className={input} value={origin} onChange={(e) => setOrigin(e.target.value)} maxLength={3} required />
         </label>
         <label className="text-sm">To (airport code)
-          <input className={input} value={destination} onChange={(e) => setDestination(e.target.value)} maxLength={3} required />
+          <input
+            className={input}
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+            maxLength={3}
+            required
+            aria-describedby={defaultDestination === '' ? 'flight-destination-hint' : undefined}
+          />
         </label>
         <label className="text-sm">Date
           <input className={input} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -45,30 +74,57 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
         </button>
       </form>
 
+      {/* Search status only. Each result row has its own live region for save feedback, so the list stays outside this one. */}
       <div aria-live="polite">
         {error && <p className="mt-4 text-red-700">Error: {error.message}</p>}
-        {called && !loading && data?.flightOffers.length === 0 && <p className="mt-4">No flights found.</p>}
-        {data && data.flightOffers.length > 0 && (
-          <>
-            {data.flightOffers[0].isSample && (
-              <p className="mt-4 text-xs text-gray-500">Sample data from Duffel test mode. Not real fares.</p>
-            )}
-            <ul className="mt-2 divide-y divide-gray-200">
-              {data.flightOffers.map((o) => (
-                <li key={o.id} className="flex justify-between py-3">
+        {called && !loading && !error && offers.length === 0 && <p className="mt-4">No flights found.</p>}
+        {offers.length > 0 && <p className="sr-only">{offers.length} flights found.</p>}
+      </div>
+
+      {offers.length > 0 && (
+        <>
+          {offers[0].isSample && (
+            <p className="mt-4 text-xs text-gray-500">Sample data from Duffel test mode. Not real fares.</p>
+          )}
+          <ul className="mt-2 divide-y divide-gray-200">
+            {offers.map((o) => (
+              <li key={o.id} className="py-3">
+                <div className="flex justify-between">
                   <div>
-                    <p className="font-medium">{o.segments[0].carrier} · {o.stops === 0 ? 'Nonstop' : `${o.stops} stop${o.stops > 1 ? 's' : ''}`}</p>
-                    <p className="text-sm text-gray-500">
-                      {o.segments.map((s) => `${s.from} ${s.departsAt.slice(11, 16)} → ${s.to} ${s.arrivesAt.slice(11, 16)}`).join(', ')}
-                    </p>
+                    <p className="font-medium">{o.segments[0].carrier} · {stopsLabel(o.stops)}</p>
+                    <p className="text-sm text-gray-500">{o.segments.map(segmentLine).join(', ')}</p>
                   </div>
                   <p className="font-semibold">{o.price.amount} {o.price.currency}</p>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
+                </div>
+                {!signedOut && !itinerariesError && itineraries.length > 0 && (
+                  <AddFlightToItinerary offer={o} itineraries={itineraries} />
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {signedOut && (
+            <p className="mt-4 text-sm">
+              <button
+                type="button"
+                onClick={startGitHubSignIn}
+                className="underline cursor-pointer"
+              >
+                Sign in with GitHub
+              </button>{' '}
+              to save a flight to one of your itineraries.
+            </p>
+          )}
+          {!signedOut && itinerariesError && (
+            <p className="mt-4 text-sm text-red-700">We couldn't load your itineraries, so saving flights is unavailable right now.</p>
+          )}
+          {!signedOut && !itinerariesError && !itinerariesLoading && itineraries.length === 0 && (
+            <p className="mt-4 text-sm">
+              <Link to="/itineraries" className="underline">Create an itinerary</Link> to save a flight.
+            </p>
+          )}
+        </>
+      )}
     </section>
   );
 }
