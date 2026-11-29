@@ -9,15 +9,16 @@ datasource db {
 }
 
 model Itinerary {
-  id        String          @id @default(cuid())
+  id        String            @id @default(cuid())
   name      String
-  startDate DateTime?       @db.Date
-  endDate   DateTime?       @db.Date
+  startDate DateTime?         @db.Date
+  endDate   DateTime?         @db.Date
   ownerId   String
-  owner     User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  owner     User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
   items     ItineraryItem[]
+  flights   ItineraryFlight[]
 
   @@index([ownerId])
 }
@@ -30,6 +31,22 @@ model ItineraryItem {
   placeId       String?
   note          String?
   position      Int
+  createdAt     DateTime  @default(now())
+
+  @@index([itineraryId])
+}
+
+model ItineraryFlight {
+  id            String    @id @default(cuid())
+  itineraryId   String
+  itinerary     Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  // Duffel offer ids expire; this is only a reference. The snapshot fields are the source of truth.
+  offerId       String?
+  priceAmount   String
+  priceCurrency String
+  stops         Int
+  isSample      Boolean   @default(true)
+  segments      Json
   createdAt     DateTime  @default(now())
 
   @@index([itineraryId])
