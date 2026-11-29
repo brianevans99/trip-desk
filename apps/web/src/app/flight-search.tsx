@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useLazyQuery, useQuery } from '@apollo/client/react';
 import { graphql } from '../gql';
@@ -25,10 +25,25 @@ const FLIGHT_ITINERARY_OPTIONS = graphql(`
 
 type Props = { defaultDestination?: string };
 
+// Scroll just far enough to show the first result (or the no-results/error message),
+// then move keyboard/screen-reader focus to the results heading.
+function revealResults(heading: HTMLElement | null, target: HTMLElement | null) {
+  if (!heading) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (target ?? heading).scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  heading.focus({ preventScroll: true });
+}
+
 export function FlightSearch({ defaultDestination = '' }: Props) {
   const [origin, setOrigin] = useState('ATL');
   const [destination, setDestination] = useState(defaultDestination);
   const [date, setDate] = useState('');
+  // What the visitor actually searched for (the form fields can change after that).
+  const [searched, setSearched] = useState<{ origin: string; destination: string; date: string } | null>(null);
+  // Goes up by one each time a Search the visitor submitted finishes (results or error).
+  const [finishedSearches, setFinishedSearches] = useState(0);
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const firstResultRef = useRef<HTMLLIElement>(null);
   const [search, { data, loading, error, called }] = useLazyQuery(FLIGHT_OFFERS);
   const { data: itineraryData, loading: itinerariesLoading, error: itinerariesError } =
     useQuery(FLIGHT_ITINERARY_OPTIONS);
@@ -37,25 +52,47 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
   const itineraries = itineraryData?.itineraries ?? [];
   const offers = data?.flightOffers ?? [];
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    search({ variables: { origin: origin.toUpperCase(), destination: destination.toUpperCase(), date } });
+    const variables = { origin: origin.toUpperCase(), destination: destination.toUpperCase(), date };
+    setSearched(variables);
+    try {
+      await search({ variables });
+    } catch {
+      // The error is shown below through the hook's `error` value.
+    }
+    setFinishedSearches((n) => n + 1);
+  };
+  const swapAirports = () => {
+    setOrigin(destination);
+    setDestination(origin);
   };
 
+  // Runs only after a submitted search finishes, so not on page load and not when swapping airports.
+  if (finishedSearches > 0) revealResults(resultsHeadingRef.current, firstResultRef.current);
   const input = 'mt-1 block w-full rounded-lg border border-gray-300 p-2';
 
   return (
-    <section className="mt-8" aria-labelledby="flights-heading">
+    <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6 shadow-sm" aria-labelledby="flights-heading">
       <h3 id="flights-heading" className="text-lg font-semibold text-ink">Find flights</h3>
       {defaultDestination === '' && (
         <p id="flight-destination-hint" className="mt-1 text-sm text-gray-500">
           We don't have an airport code for this destination yet. Enter the one you want in the "To" box.
         </p>
       )}
-      <form onSubmit={onSubmit} className="mt-2 grid gap-4 sm:grid-cols-4 sm:items-end">
+      <form onSubmit={onSubmit} className="mt-2 grid gap-4 sm:grid-cols-[1fr_auto_1fr_1fr_auto] sm:items-end">
         <label className="text-sm">From (airport code)
           <input className={input} value={origin} onChange={(e) => setOrigin(e.target.value)} maxLength={3} required />
         </label>
+        <button
+          type="button"
+          onClick={swapAirports}
+          aria-label="Swap From and To airports"
+          title="Swap From and To"
+          className="sm:justify-self-center rounded-lg border border-gray-300 bg-white p-2 text-gray-700 focus:ring-2 focus:outline-none hover:bg-brand-50 hover:text-brand-700 cursor-pointer"
+        >
+          <span aria-hidden="true">⇄</span>
+        </button>
         <label className="text-sm">To (airport code)
           <input
             className={input}
@@ -69,10 +106,20 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
         <label className="text-sm">Date
           <input className={input} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
-      <button type="submit" disabled={loading} className="rounded-lg bg-brand-600 p-2 font-medium text-white hover:bg-brand-700 focus:ring-4 focus:outline-none focus:ring-ink disabled:opacity-50 cursor-pointer">
+      <button type="submit" disabled={loading} className="btn-primary">
           {loading ? 'Searching…' : 'Search'}
         </button>
       </form>
+
+      {called && !loading && searched && (
+        <h4
+          ref={resultsHeadingRef}
+          tabIndex={-1}
+          className="mt-6 scroll-mt-4 text-base font-semibold text-ink"
+        >
+          {`Flights ${searched.origin} → ${searched.destination} on ${searched.date}`}
+        </h4>
+      )}
 
       {/* Search status only. Each result row has its own live region for save feedback, so the list stays outside this one. */}
       <div aria-live="polite">
@@ -88,7 +135,7 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
           )}
           <ul className="mt-2 divide-y divide-gray-200">
             {offers.map((o) => (
-              <li key={o.id} className="py-3">
+                <li key={o.id} ref={o.id === offers[0].id ? firstResultRef : undefined} className="py-3">
                 <div className="flex justify-between">
                   <div>
                     <p className="font-medium">{o.segments[0].carrier} · {stopsLabel(o.stops)}</p>

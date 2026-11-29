@@ -18,9 +18,15 @@ const DESTINATIONS = graphql(`
 export function DestinationList() {
   const { data, loading, error } = useQuery(DESTINATIONS);
   return (
-    <section>
-      <h1 className="text-3xl font-bold text-ink">Destinations</h1>
-      <DestinationSearch />
+    <section className="fade-up">
+      <div className="rounded-2xl bg-linear-to-br from-brand-50 via-white to-accent-100 px-6 py-8 sm:px-10 sm:py-14">
+        <h1 className="text-4xl font-semibold text-ink">Destinations</h1>
+        <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-accent-500" />
+        <p className="mt-4 max-w-prose text-gray-700">
+          Search any city, check flights, and save your picks to an itinerary.
+        </p>
+        <DestinationSearch />
+      </div>
       {loading ? (
         <>
           <h2 className="mt-10 text-xl font-semibold text-ink">Featured</h2>

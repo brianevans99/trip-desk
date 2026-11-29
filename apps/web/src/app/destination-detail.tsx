@@ -26,13 +26,13 @@ export function DestinationDetail() {
   if (!d) return <p>Destination not found. <Link to="/" className="underline">Back to all destinations</Link></p>;
 
   return (
-    <article className="mt-6">
-      <h1 className="mt-2 text-2xl font-semibold text-ink">{d.name}, {d.country}</h1>
+    <article className="fade-up mt-6">
+      <h1 className="mt-2 text-3xl font-semibold text-ink">{d.name}, {d.country}</h1>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {d.photos.map((p, i) => (
           <figure key={p.url} className={i > 0 ? 'hidden sm:block' : undefined}>
-            <img loading={"lazy"} src={p.url} alt={p.alt ?? ''} className="h-48 w-full rounded-lg object-cover" />
+            <img loading={"lazy"} src={p.url} alt={p.alt ?? ''} className="h-48 w-full rounded-xl object-cover shadow-sm" />
             <figcaption className="mt-1 text-xs text-gray-500">
               Photo by <a href={p.attribution.url ?? undefined} className="underline" target="_blank" rel="noreferrer">{p.attribution.author}</a> on Unsplash
             </figcaption>

@@ -18,7 +18,7 @@ export function UserMenu() {
       <button
         type="button"
         onClick={startGitHubSignIn}
-        className={`${buttonClass} bg-brand-600 text-white hover:bg-brand-700 focus:ring-ink`}
+        className="btn-primary"
       >
         Sign in with GitHub
       </button>
