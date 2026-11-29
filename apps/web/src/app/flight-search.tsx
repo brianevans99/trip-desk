@@ -41,6 +41,10 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
     e.preventDefault();
     search({ variables: { origin: origin.toUpperCase(), destination: destination.toUpperCase(), date } });
   };
+  const swapAirports = () => {
+    setOrigin(destination);
+    setDestination(origin);
+  };
 
   const input = 'mt-1 block w-full rounded-lg border border-gray-300 p-2';
 
@@ -52,10 +56,19 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
           We don't have an airport code for this destination yet. Enter the one you want in the "To" box.
         </p>
       )}
-      <form onSubmit={onSubmit} className="mt-2 grid gap-4 sm:grid-cols-4 sm:items-end">
+      <form onSubmit={onSubmit} className="mt-2 grid gap-4 sm:grid-cols-[1fr_auto_1fr_1fr_auto] sm:items-end">
         <label className="text-sm">From (airport code)
           <input className={input} value={origin} onChange={(e) => setOrigin(e.target.value)} maxLength={3} required />
         </label>
+        <button
+          type="button"
+          onClick={swapAirports}
+          aria-label="Swap From and To airports"
+          title="Swap From and To"
+          className="justify-self-center rounded-lg border border-gray-300 bg-white p-2 text-gray-700 hover:bg-brand-50 hover:text-brand-700 focus:ring-4 focus:ring-ink focus:outline-none cursor-pointer"
+        >
+          <span aria-hidden="true">⇄</span>
+        </button>
         <label className="text-sm">To (airport code)
           <input
             className={input}

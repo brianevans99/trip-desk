@@ -38,6 +38,19 @@ test.describe('Flights on the destination page', () => {
     await expect(page.getByRole('button', { name: 'Sign in with GitHub' }).last()).toBeVisible();
     await expectNoA11yViolations(page);
   });
+
+  test('swaps From and To for a return trip', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/destinations/lisbon');
+    const from = page.getByLabel('From (airport code)');
+    const to = page.getByLabel('To (airport code)');
+    await expect(from).toHaveValue('ATL');
+    await expect(to).toHaveValue('LIS');
+
+    await page.getByRole('button', { name: 'Swap From and To airports' }).click();
+    await expect(from).toHaveValue('LIS');
+    await expect(to).toHaveValue('ATL');
+  });
 });
 
 test.describe('Saved flights (signed in)', () => {
