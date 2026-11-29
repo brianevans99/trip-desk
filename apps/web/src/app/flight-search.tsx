@@ -65,7 +65,7 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
           onClick={swapAirports}
           aria-label="Swap From and To airports"
           title="Swap From and To"
-          className="justify-self-center rounded-lg border border-gray-300 bg-white p-2 text-gray-700 hover:bg-brand-50 hover:text-brand-700 focus:ring-4 focus:ring-ink focus:outline-none cursor-pointer"
+          className="sm:justify-self-center rounded-lg border border-gray-300 bg-white p-2 text-gray-700 focus:ring-2 focus:outline-none hover:bg-brand-50 hover:text-brand-700 cursor-pointer"
         >
           <span aria-hidden="true">⇄</span>
         </button>

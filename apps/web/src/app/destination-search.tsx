@@ -103,7 +103,7 @@ export function DestinationSearch() {
           setActiveIndex(-1);
         }}
         placeholder="City search"
-        className="mt-1 block w-full rounded-lg border border-gray-300 p-2 text-ink focus:outline-none focus:ring-4 focus:ring-ink"
+        className="mt-1 block w-full rounded-lg border border-gray-300 p-2 text-ink focus:outline-none focus:ring-2 focus:ring-ink"
       />
 
       {popupOpen && (
