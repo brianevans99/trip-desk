@@ -53,6 +53,90 @@ test.describe('Flights on the destination page', () => {
   });
 });
 
+test.describe('Scrolling to flight results', () => {
+  // A short window so the results start below the fold and a scroll has to happen.
+  test.use({ viewport: { width: 1280, height: 500 } });
+
+  // The e2e project has no DOM typings, so the browser-side bits are written as strings.
+  const scrollY = async (page: Page) => (await page.evaluate('window.scrollY')) as number;
+  const scrollTo = (page: Page, y: number) => page.evaluate(`window.scrollTo(0, ${y})`);
+  const searchButton = (page: Page) => page.getByRole('button', { name: 'Search', exact: true });
+  const resultsHeading = (page: Page) =>
+    page.getByRole('heading', { level: 4, name: 'Flights ATL → LIS on 2026-12-10' });
+
+  // Park the Search button at the bottom edge of the window and click it with the mouse.
+  // Playwright's own click() would scroll for us and hide whether the app scrolled.
+  async function searchFromBottomOfWindow(page: Page) {
+    await page.getByLabel('Date', { exact: true }).fill('2026-12-10');
+    const box = await searchButton(page).boundingBox();
+    if (!box) throw new Error('Search button is not on the page');
+    const viewportHeight = page.viewportSize()?.height ?? 500;
+    const pageTop = box.y + (await scrollY(page));
+    await scrollTo(page, pageTop + box.height - viewportHeight + 8);
+    await page.mouse.click(box.x + box.width / 2, viewportHeight - 8 - box.height / 2);
+  }
+
+  // Registered after mockApi, so it wins for FlightOffers and hands every other operation back.
+  async function overrideFlightOffers(page: Page, body: object) {
+    await page.route('**/graphql', async (route) => {
+      const operationName = route.request().postDataJSON()?.operationName;
+      if (operationName === 'FlightOffers') return route.fulfill({ json: body });
+      return route.fallback();
+    });
+  }
+
+  test('scrolls to the results heading and focuses it after a search, but not on load or swap', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/destinations/lisbon');
+    await expect(page.getByLabel('To (airport code)')).toHaveValue('LIS');
+    expect(await scrollY(page)).toBe(0);
+
+    const swap = page.getByRole('button', { name: 'Swap From and To airports' });
+    await swap.scrollIntoViewIfNeeded();
+    const before = await scrollY(page);
+    await swap.click();
+    await swap.click();
+    expect(await scrollY(page)).toBe(before);
+    await expect(page.getByRole('heading', { level: 4 })).toHaveCount(0);
+
+    await scrollTo(page, 0);
+    await searchFromBottomOfWindow(page);
+    await expect(page.getByText('2 flights found.')).toBeAttached();
+    await expect(resultsHeading(page)).toBeInViewport({ ratio: 1 });
+    await expect(resultsHeading(page)).toBeFocused();
+
+    // Same search again (served from the Apollo cache) still brings the heading back
+    await scrollTo(page, 0);
+    await expect(resultsHeading(page)).not.toBeInViewport();
+    await searchFromBottomOfWindow(page);
+    await expect(resultsHeading(page)).toBeInViewport({ ratio: 1 });
+    await expect(resultsHeading(page)).toBeFocused();
+    await expectNoA11yViolations(page);
+  });
+
+  test('also scrolls to and focuses the heading when there are no flights', async ({ page }) => {
+    await mockApi(page);
+    await overrideFlightOffers(page, { data: { flightOffers: [] } });
+    await page.goto('/destinations/lisbon');
+    await searchFromBottomOfWindow(page);
+
+    await expect(page.getByText('No flights found.')).toBeVisible();
+    await expect(resultsHeading(page)).toBeInViewport({ ratio: 1 });
+    await expect(resultsHeading(page)).toBeFocused();
+  });
+
+  test('also scrolls to and focuses the heading when the search fails', async ({ page }) => {
+    await mockApi(page);
+    await overrideFlightOffers(page, { errors: [{ message: 'Flight search is down' }], data: null });
+    await page.goto('/destinations/lisbon');
+    await searchFromBottomOfWindow(page);
+
+    await expect(page.getByText('Error:')).toBeVisible();
+    await expect(resultsHeading(page)).toBeInViewport({ ratio: 1 });
+    await expect(resultsHeading(page)).toBeFocused();
+  });
+});
+
 test.describe('Saved flights (signed in)', () => {
   test.beforeEach(async ({ page }) => {
     await mockApi(page, { signedIn: true });
