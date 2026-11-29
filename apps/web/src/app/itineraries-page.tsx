@@ -70,7 +70,7 @@ function formatRange(start?: string | null, end?: string | null) {
 }
 function PageShell({ children, message = '' }: { children: React.ReactNode; message?: string }) {
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className="fade-up mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold mb-6">My itineraries</h1>
       {/* Lives in the shell, which stays mounted while the list reloads, so the message isn't lost */}
       <p aria-live="polite" className="mb-4 text-sm text-gray-700 empty:hidden">{message}</p>
@@ -162,14 +162,14 @@ export function ItinerariesPage() {
           onChange={(e) => setEndDate(e.target.value)}
           className="rounded border px-3 py-2"
         />
-        <button type="submit" disabled={saving} className="rounded bg-brand-600 px-4 py-2 text-white disabled:opacity-50 cursor-pointer">
+        <button type="submit" disabled={saving} className="btn-primary">
           {saving ? 'Creating…' : 'Create'}
         </button>
       </form>
 
       <ul className="space-y-4">
         {data?.itineraries.map((it) => (
-          <li key={it.id} className="rounded border border-gray-200 p-4">
+          <li key={it.id} className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold">{it.name}</h2>
             {formatRange(it.startDate, it.endDate) && (
               <p className="text-sm text-gray-600">{formatRange(it.startDate, it.endDate)}</p>

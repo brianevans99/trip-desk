@@ -45,7 +45,7 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
   const input = 'mt-1 block w-full rounded-lg border border-gray-300 p-2';
 
   return (
-    <section className="mt-8" aria-labelledby="flights-heading">
+    <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6 shadow-sm" aria-labelledby="flights-heading">
       <h3 id="flights-heading" className="text-lg font-semibold text-ink">Find flights</h3>
       {defaultDestination === '' && (
         <p id="flight-destination-hint" className="mt-1 text-sm text-gray-500">
@@ -69,7 +69,7 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
         <label className="text-sm">Date
           <input className={input} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
-      <button type="submit" disabled={loading} className="rounded-lg bg-brand-600 p-2 font-medium text-white hover:bg-brand-700 focus:ring-4 focus:outline-none focus:ring-ink disabled:opacity-50 cursor-pointer">
+      <button type="submit" disabled={loading} className="btn-primary">
           {loading ? 'Searching…' : 'Search'}
         </button>
       </form>

@@ -102,7 +102,7 @@ export function DestinationSearch() {
           setOpen(false);
           setActiveIndex(-1);
         }}
-        placeholder="Try a city name"
+        placeholder="City search"
         className="mt-1 block w-full rounded-lg border border-gray-300 p-2 text-ink focus:outline-none focus:ring-4 focus:ring-ink"
       />
 

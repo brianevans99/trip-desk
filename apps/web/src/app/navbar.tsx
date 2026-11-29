@@ -9,10 +9,10 @@ const links = [
 
 function linkClass({ isActive }: { isActive: boolean }) {
   return [
-    'block rounded px-3 py-2 md:p-0',
+    'block rounded px-3 py-2 md:rounded-none md:border-b-2 md:px-0 md:py-1',
     isActive
-      ? 'text-brand-700 font-semibold'
-      : 'text-gray-700 hover:text-brand-700',
+      ? 'border-accent-500 text-brand-700 font-semibold'
+      : 'border-transparent text-gray-700 hover:text-brand-700',
   ].join(' ');
 }
 
@@ -20,9 +20,9 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <nav className="border-b border-gray-200 bg-white">
+    <nav className="border-t-4 border-t-accent-500 border-b border-b-gray-200 bg-white shadow-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between p-4">
-        <Link to="/" className="text-2xl font-bold text-brand-700">
+        <Link to="/" className="font-(family-name:--font-display) text-2xl font-semibold text-brand-700">
           Trip Desk
         </Link>
 

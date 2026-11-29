@@ -89,7 +89,7 @@ export function AddFlightToItinerary({ offer, itineraries }: Props) {
         type="submit"
         disabled={!itineraryId || loading}
         aria-label={`Add to itinerary: ${label}`}
-        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus:ring-4 focus:outline-none focus:ring-ink disabled:opacity-50 cursor-pointer"
+        className="btn-primary"
       >
         {loading ? 'Adding…' : 'Add to itinerary'}
       </button>
