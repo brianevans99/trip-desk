@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client"
-itinerary  output   = "../apps/api/src/generated/prisma"
+  output   = "../apps/api/src/generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -26,7 +26,7 @@ model Itinerary {
 model ItineraryItem {
   id            String    @id @default(cuid())
   itineraryId   String
-       Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  itinerary     Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
   destinationId String
   placeId       String?
   note          String?
