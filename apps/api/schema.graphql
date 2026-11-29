@@ -2,6 +2,15 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+input AddFlightToItineraryInput {
+  isSample: Boolean!
+  itineraryId: ID!
+  offerId: String
+  priceAmount: String!
+  priceCurrency: String!
+  segments: [FlightSegmentInput!]!
+}
+
 input AddItemInput {
   destinationId: String!
   itineraryId: ID!
@@ -56,13 +65,36 @@ type FlightSegment {
   to: String!
 }
 
+input FlightSegmentInput {
+  arrivesAt: String!
+  carrier: String!
+  departsAt: String!
+  flightNumber: String!
+  from: String!
+  to: String!
+}
+
 type Itinerary {
   createdAt: DateTime!
   endDate: String
+  flights: [ItineraryFlight!]!
   id: ID!
   items: [ItineraryItem!]!
   name: String!
   startDate: String
+}
+
+"""
+A snapshot of a flight offer saved to an itinerary. Duffel offer ids expire, so price and segments are stored here rather than looked up later.
+"""
+type ItineraryFlight {
+  createdAt: DateTime!
+  id: ID!
+  isSample: Boolean!
+  offerId: String
+  price: Money!
+  segments: [FlightSegment!]!
+  stops: Int!
 }
 
 type ItineraryItem {
@@ -80,8 +112,10 @@ type Money {
 }
 
 type Mutation {
+  addFlightToItinerary(input: AddFlightToItineraryInput!): ItineraryFlight!
   addItineraryItem(input: AddItemInput!): ItineraryItem!
   createItinerary(input: CreateItineraryInput!): Itinerary!
+  removeItineraryFlight(id: ID!): Boolean!
   removeItineraryItem(id: ID!): Boolean!
 }
 
