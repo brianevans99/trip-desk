@@ -58,7 +58,7 @@ export function DestinationDetail() {
         ))}
       </ul>
       <p className="mt-2 text-xs text-gray-500">Places data © OpenStreetMap contributors, via Geoapify</p>
-      <FlightSearch defaultDestination={d.airportCode ?? ''} />
+      <FlightSearch key={d.id} defaultDestination={d.airportCode ?? ''} />
     </article>
   );
 }

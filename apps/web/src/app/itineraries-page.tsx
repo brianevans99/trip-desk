@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { isUnauthenticated } from "./errors";
 import { ErrorAlert } from "./error-alert";
 import { ItinerariesSkeleton } from "./skeletons";
+import { departureDate, routeSummary, segmentLine, stopsLabel } from './flight-format';
 
 const ITINERARIES = graphql(`
   query Itineraries {
@@ -28,6 +29,13 @@ const ITINERARIES = graphql(`
           }
         }
       }
+      flights {
+        id
+        stops
+        isSample
+        price { amount currency }
+        segments { from to departsAt arrivesAt carrier flightNumber }
+      }
     }
   }
 `);
@@ -44,6 +52,12 @@ const REMOVE_ITEM = graphql(`
   }
 `);
 
+const REMOVE_FLIGHT = graphql(`
+  mutation RemoveItineraryFlight($id: ID!) {
+    removeItineraryFlight(id: $id)
+  }
+`);
+
 function formatRange(start?: string | null, end?: string | null) {
   const fmt = (s: string) => {
     const [y, m, d] = s.split('-').map(Number);
@@ -54,10 +68,12 @@ function formatRange(start?: string | null, end?: string | null) {
   if (end) return `Until ${fmt(end)}`;
   return null;
 }
-function PageShell({ children }: { children: React.ReactNode }) {
+function PageShell({ children, message = '' }: { children: React.ReactNode; message?: string }) {
   return (
     <section className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold mb-6">My itineraries</h1>
+      {/* Lives in the shell, which stays mounted while the list reloads, so the message isn't lost */}
+      <p aria-live="polite" className="mb-4 text-sm text-gray-700 empty:hidden">{message}</p>
       {children}
     </section>
   );
@@ -67,7 +83,9 @@ export function ItinerariesPage() {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [message, setMessage] = useState('');
   const [removeItem] = useMutation(REMOVE_ITEM, { refetchQueries: ['Itineraries'] });
+  const [removeFlight] = useMutation(REMOVE_FLIGHT, { refetchQueries: ['Itineraries'] });
   const { data, loading, error } = useQuery(ITINERARIES, {
     fetchPolicy: 'cache-and-network',
   });
@@ -75,7 +93,7 @@ export function ItinerariesPage() {
     refetchQueries: ['Itineraries'],
   });
 
-  if (loading) return <PageShell><ItinerariesSkeleton /></PageShell>;
+  if (loading) return <PageShell message={message}><ItinerariesSkeleton /></PageShell>;
   if (error) {
     return (
       <PageShell>
@@ -88,6 +106,19 @@ export function ItinerariesPage() {
         />
       </PageShell>
     );
+  }
+
+  async function onRemoveFlight(id: string, label: string) {
+    try {
+      const result = await removeFlight({ variables: { id } });
+      setMessage(
+        result.data?.removeItineraryFlight === false
+          ? `${label} was already removed.`
+          : `Removed ${label}.`,
+      );
+    } catch {
+      setMessage(`We couldn't remove ${label}. Please try again.`);
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -104,7 +135,7 @@ export function ItinerariesPage() {
   }
 
   return (
-    <PageShell>
+    <PageShell message={message}>
       <form onSubmit={onSubmit} className="flex flex-wrap gap-2 mb-8">
         <label htmlFor="itinerary-name" className="sr-only">Itinerary name</label>
         <input
@@ -173,6 +204,50 @@ export function ItinerariesPage() {
                 </ul>
               )}
             </div>
+
+            <h3 className="mt-4 font-medium text-ink">Flights</h3>
+            {it.flights.length === 0 ? (
+              <p className="text-sm text-gray-500">No flights yet.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-gray-200">
+                {it.flights.map((f) => {
+                  const route = routeSummary(f.segments);
+                  const label = `flight ${route} on ${departureDate(f.segments)}`;
+                  return (
+                    <li key={f.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
+                      <div>
+                        <p className="font-medium">
+                          {route} · {stopsLabel(f.stops)}
+                          {f.isSample && (
+                            <span className="ml-2 rounded bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                              Sample fare
+                            </span>
+                          )}
+                        </p>
+                        <ul className="mt-1 text-sm text-gray-500">
+                          {f.segments.map((s) => (
+                            <li key={`${s.flightNumber}-${s.departsAt}`}>
+                              {departureDate([s])} · {segmentLine(s)} · {s.carrier} {s.flightNumber}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">{f.price.amount} {f.price.currency}</p>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveFlight(f.id, label)}
+                          aria-label={`Remove ${label} from ${it.name}`}
+                          className="mt-1 text-sm text-red-700 underline cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
