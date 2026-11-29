@@ -46,6 +46,9 @@
   .btn-primary {
     @apply inline-flex cursor-pointer items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700 focus:ring-2 focus:ring-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50;
   }
+  .btn-primary-alt {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg bg-white px-4 py-2 text-sm font-medium text-brand-600 shadow-sm transition-colors hover:bg-brand-50 focus:ring-2 focus:ring-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
 }
 
 /* Gentle entrance for pages and cards. Only runs when the visitor hasn't asked for reduced motion. */

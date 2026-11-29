@@ -70,13 +70,13 @@ export function AddFlightToItinerary({ offer, itineraries }: Props) {
   }
 
   return (
-    <form onSubmit={onSave} className="mt-2 flex flex-wrap items-center gap-2">
+    <form onSubmit={onSave} className="mt-2 grid gap-2 sm:flex sm:flex-wrap sm:items-center">
       <label htmlFor={selectId} className="sr-only">Itinerary for {label}</label>
       <select
         id={selectId}
         value={itineraryId}
         onChange={(e) => { setItineraryId(e.target.value); setMessage(''); }}
-        className="rounded-lg border border-gray-300 p-2 text-sm"
+        className="w-full rounded-lg border border-gray-300 p-2 text-sm sm:w-56"
       >
         <option value="">Choose an itinerary</option>
         {itineraries.map((i) => (
@@ -89,11 +89,11 @@ export function AddFlightToItinerary({ offer, itineraries }: Props) {
         type="submit"
         disabled={!itineraryId || loading}
         aria-label={`Add to itinerary: ${label}`}
-        className="btn-primary"
+        className="btn-primary-alt w-full sm:w-auto"
       >
         {loading ? 'Adding…' : 'Add to itinerary'}
       </button>
-      <p aria-live="polite" className={`w-full text-sm ${failed ? 'text-red-700' : 'text-green-700'}`}>{message}</p>
+      <p aria-live="polite" className={`text-sm sm:min-w-0 sm:flex-1 ${failed ? 'text-red-700' : 'text-green-700'}`}>{message}</p>
     </form>
   );
 }
