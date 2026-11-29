@@ -115,6 +115,7 @@ type Mutation {
   addFlightToItinerary(input: AddFlightToItineraryInput!): ItineraryFlight!
   addItineraryItem(input: AddItemInput!): ItineraryItem!
   createItinerary(input: CreateItineraryInput!): Itinerary!
+  deleteItinerary(id: ID!): Boolean!
   removeItineraryFlight(id: ID!): Boolean!
   removeItineraryItem(id: ID!): Boolean!
 }

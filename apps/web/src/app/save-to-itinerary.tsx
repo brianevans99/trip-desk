@@ -60,7 +60,7 @@ export function SaveToItinerary({ destinationId, destinationName }: Props) {
       <button
         type="submit"
         disabled={!itineraryId || saving}
-        className="rounded bg-brand-600 px-4 py-2 text-white hover:bg-brand-700 focus:ring-4 focus:outline-none focus:ring-ink disabled:opacity-50 cursor-pointer"
+        className="btn-primary"
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

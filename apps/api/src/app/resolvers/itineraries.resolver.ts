@@ -72,6 +72,16 @@ export class ItinerariesResolver {
     });
   }
 
+  @Mutation(() => Boolean)
+  async deleteItinerary(
+    @Args('id', { type: () => ID }) itineraryId: string,
+    @Context('userId') userId: string | null,
+  ): Promise<boolean> {
+    await requireOwnedItinerary(this.prisma, itineraryId, userId);
+    await this.prisma.itinerary.delete({ where: { id: itineraryId } });
+    return true;
+  }
+
   @ResolveField(() => String, { nullable: true })
   startDate(@Parent() it: { startDate: Date | null }) {
     return formatDateOnly(it.startDate);

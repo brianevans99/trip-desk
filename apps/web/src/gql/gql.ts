@@ -25,6 +25,7 @@ type Documents = {
     "\n  mutation CreateItinerary($input: CreateItineraryInput!) {\n    createItinerary(input: $input) { id name startDate endDate }\n  }\n": typeof types.CreateItineraryDocument,
     "\n  mutation RemoveItineraryItem($id: ID!) {\n    removeItineraryItem(id: $id)\n  }\n": typeof types.RemoveItineraryItemDocument,
     "\n  mutation RemoveItineraryFlight($id: ID!) {\n    removeItineraryFlight(id: $id)\n  }\n": typeof types.RemoveItineraryFlightDocument,
+    "\n  mutation DeleteItinerary($id: ID!) {\n    deleteItinerary(id: $id)\n  }\n": typeof types.DeleteItineraryDocument,
     "\n  query ItineraryOptions {\n    itineraries { id name }\n  }\n": typeof types.ItineraryOptionsDocument,
     "\n  mutation AddItineraryItem($input: AddItemInput!) {\n    addItineraryItem(input: $input) { id position }\n  }\n": typeof types.AddItineraryItemDocument,
 };
@@ -40,6 +41,7 @@ const documents: Documents = {
     "\n  mutation CreateItinerary($input: CreateItineraryInput!) {\n    createItinerary(input: $input) { id name startDate endDate }\n  }\n": types.CreateItineraryDocument,
     "\n  mutation RemoveItineraryItem($id: ID!) {\n    removeItineraryItem(id: $id)\n  }\n": types.RemoveItineraryItemDocument,
     "\n  mutation RemoveItineraryFlight($id: ID!) {\n    removeItineraryFlight(id: $id)\n  }\n": types.RemoveItineraryFlightDocument,
+    "\n  mutation DeleteItinerary($id: ID!) {\n    deleteItinerary(id: $id)\n  }\n": types.DeleteItineraryDocument,
     "\n  query ItineraryOptions {\n    itineraries { id name }\n  }\n": types.ItineraryOptionsDocument,
     "\n  mutation AddItineraryItem($input: AddItemInput!) {\n    addItineraryItem(input: $input) { id position }\n  }\n": types.AddItineraryItemDocument,
 };
@@ -102,6 +104,10 @@ export function graphql(source: "\n  mutation RemoveItineraryItem($id: ID!) {\n 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RemoveItineraryFlight($id: ID!) {\n    removeItineraryFlight(id: $id)\n  }\n"): (typeof documents)["\n  mutation RemoveItineraryFlight($id: ID!) {\n    removeItineraryFlight(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteItinerary($id: ID!) {\n    deleteItinerary(id: $id)\n  }\n"): (typeof documents)["\n  mutation DeleteItinerary($id: ID!) {\n    deleteItinerary(id: $id)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

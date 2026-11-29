@@ -58,6 +58,12 @@ const REMOVE_FLIGHT = graphql(`
   }
 `);
 
+const DELETE_ITINERARY = graphql(`
+  mutation DeleteItinerary($id: ID!) {
+    deleteItinerary(id: $id)
+  }
+`);
+
 function formatRange(start?: string | null, end?: string | null) {
   const fmt = (s: string) => {
     const [y, m, d] = s.split('-').map(Number);
@@ -70,7 +76,7 @@ function formatRange(start?: string | null, end?: string | null) {
 }
 function PageShell({ children, message = '' }: { children: React.ReactNode; message?: string }) {
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className="fade-up mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold mb-6">My itineraries</h1>
       {/* Lives in the shell, which stays mounted while the list reloads, so the message isn't lost */}
       <p aria-live="polite" className="mb-4 text-sm text-gray-700 empty:hidden">{message}</p>
@@ -86,6 +92,7 @@ export function ItinerariesPage() {
   const [message, setMessage] = useState('');
   const [removeItem] = useMutation(REMOVE_ITEM, { refetchQueries: ['Itineraries'] });
   const [removeFlight] = useMutation(REMOVE_FLIGHT, { refetchQueries: ['Itineraries'] });
+  const [deleteItinerary] = useMutation(DELETE_ITINERARY, { refetchQueries: ['Itineraries'] });
   const { data, loading, error } = useQuery(ITINERARIES, {
     fetchPolicy: 'cache-and-network',
   });
@@ -106,6 +113,19 @@ export function ItinerariesPage() {
         />
       </PageShell>
     );
+  }
+
+  async function onDeleteItinerary(id: string) {
+    try {
+      const result = await deleteItinerary({ variables: { id } });
+      setMessage(
+        result.data?.deleteItinerary === false
+          ? `Itinerary was already deleted.`
+          : `Deleted itinerary.`,
+      );
+    } catch {
+      setMessage(`We couldn't delete itinerary. Please try again.`);
+    }
   }
 
   async function onRemoveFlight(id: string, label: string) {
@@ -162,15 +182,25 @@ export function ItinerariesPage() {
           onChange={(e) => setEndDate(e.target.value)}
           className="rounded border px-3 py-2"
         />
-        <button type="submit" disabled={saving} className="rounded bg-brand-600 px-4 py-2 text-white disabled:opacity-50 cursor-pointer">
+        <button type="submit" disabled={saving} className="w-full sm:w-fit rounded bg-brand-600 px-4 py-2 text-white disabled:opacity-50 cursor-pointer btn-primary">
           {saving ? 'Creating…' : 'Create'}
         </button>
       </form>
 
       <ul className="space-y-4">
         {data?.itineraries.map((it) => (
-          <li key={it.id} className="rounded border border-gray-200 p-4">
+          <li key={it.id} className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="flex justify-between">
             <h2 className="text-xl font-semibold">{it.name}</h2>
+            <button
+              type="button"
+              onClick={() => onDeleteItinerary(it.id)}
+              aria-label={`Delete itinerary ${it.name}`}
+              className="mt-1 text-sm bg-red-200 hover:bg-red-300 text-gray-600 px-2 py-1 rounded cursor-pointer"
+            >
+              Delete Itinerary
+            </button>
+            </div>
             {formatRange(it.startDate, it.endDate) && (
               <p className="text-sm text-gray-600">{formatRange(it.startDate, it.endDate)}</p>
             )}

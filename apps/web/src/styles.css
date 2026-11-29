@@ -6,4 +6,65 @@
   --color-brand-600: #1d5fd1;
   --color-brand-700: #174bb0;
   --color-ink: #1f2937;
+
+  /* Warm accent and page background: sand for the page, white cards sit on top of it */
+  --color-sand-50: #fbfaf8;
+  --color-accent-100: #ffedd5;
+  --color-accent-500: #f97316;
+}
+
+@layer base {
+  :root {
+    /* A plain CSS variable (not a Tailwind theme token): the display font for headings and the logo */
+    --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  }
+
+  body {
+    @apply bg-sand-50 text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  /* Tailwind's reset makes form controls transparent, which looks wrong on the sand background */
+  input,
+  select,
+  textarea {
+    background-color: var(--color-white);
+  }
+
+  /* Keyboard focus for links, matching the ring the buttons already show */
+  a:focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700 focus:ring-2 focus:ring-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary-alt {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg bg-white px-4 py-2 text-sm font-medium text-brand-600 shadow-sm transition-colors hover:bg-brand-50 focus:ring-2 focus:ring-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}
+
+/* Gentle entrance for pages and cards. Only runs when the visitor hasn't asked for reduced motion. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-up {
+    animation: fade-up 0.4s ease-out both;
+  }
 }
