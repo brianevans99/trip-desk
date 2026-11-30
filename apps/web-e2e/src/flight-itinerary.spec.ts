@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { mockApi } from './support/mock-api';
+import { mockApi, overrideOperation } from './support/mock-api';
 import { expectNoA11yViolations } from './support/axe';
 
 async function searchFlights(page: Page) {
@@ -76,15 +76,6 @@ test.describe('Scrolling to flight results', () => {
     await page.mouse.click(box.x + box.width / 2, viewportHeight - 8 - box.height / 2);
   }
 
-  // Registered after mockApi, so it wins for FlightOffers and hands every other operation back.
-  async function overrideFlightOffers(page: Page, body: object) {
-    await page.route('**/graphql', async (route) => {
-      const operationName = route.request().postDataJSON()?.operationName;
-      if (operationName === 'FlightOffers') return route.fulfill({ json: body });
-      return route.fallback();
-    });
-  }
-
   test('scrolls to the results heading and focuses it after a search, but not on load or swap', async ({ page }) => {
     await mockApi(page);
     await page.goto('/destinations/lisbon');
@@ -116,7 +107,7 @@ test.describe('Scrolling to flight results', () => {
 
   test('also scrolls to and focuses the heading when there are no flights', async ({ page }) => {
     await mockApi(page);
-    await overrideFlightOffers(page, { data: { flightOffers: [] } });
+    await overrideOperation(page, 'FlightOffers', { data: { flightOffers: [] } });
     await page.goto('/destinations/lisbon');
     await searchFromBottomOfWindow(page);
 
@@ -127,7 +118,7 @@ test.describe('Scrolling to flight results', () => {
 
   test('also scrolls to and focuses the heading when the search fails', async ({ page }) => {
     await mockApi(page);
-    await overrideFlightOffers(page, { errors: [{ message: 'Flight search is down' }], data: null });
+    await overrideOperation(page, 'FlightOffers', { errors: [{ message: 'Flight search is down' }], data: null });
     await page.goto('/destinations/lisbon');
     await searchFromBottomOfWindow(page);
 
