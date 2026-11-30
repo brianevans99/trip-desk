@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLazyQuery, useQuery } from '@apollo/client/react';
 import { graphql } from '../gql';
@@ -69,7 +69,10 @@ export function FlightSearch({ defaultDestination = '' }: Props) {
   };
 
   // Runs only after a submitted search finishes, so not on page load and not when swapping airports.
-  if (finishedSearches > 0) revealResults(resultsHeadingRef.current, firstResultRef.current);
+  useEffect(() => {
+    if (finishedSearches > 0) revealResults(resultsHeadingRef.current, firstResultRef.current);
+  }, [finishedSearches])
+
   const input = 'mt-1 block w-full rounded-lg border border-gray-300 p-2';
 
   return (
